@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Bold,
   Columns2,
@@ -18,6 +18,7 @@ interface MarkdownToolbarEditorProps {
   value: string;
   onChange: (next: string) => void;
   placeholder?: string;
+  resetToSplitSignal?: number;
 }
 
 type EditorViewMode = 'split' | 'write' | 'preview';
@@ -26,9 +27,16 @@ export function MarkdownToolbarEditor({
   value,
   onChange,
   placeholder = 'Пишіть текст у форматі Markdown...',
+  resetToSplitSignal = 0,
 }: MarkdownToolbarEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [viewMode, setViewMode] = useState<EditorViewMode>('split');
+
+  useEffect(() => {
+    if (resetToSplitSignal > 0) {
+      setViewMode('split');
+    }
+  }, [resetToSplitSignal]);
 
   const insertSyntax = (before: string, after = '', fallbackText = 'текст') => {
     const el = textareaRef.current;

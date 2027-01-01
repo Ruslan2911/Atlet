@@ -12,6 +12,13 @@ import {
   parseAndNormalizeProgramsJson,
   parseNumericField,
 } from './programImport';
+import {
+  extractFirstMeaningfulParagraph,
+  extractH1TitleAndBody,
+  parseBlogMarkdownImport,
+  parseKnowledgeMarkdownImport,
+  suggestUniqueSlug,
+} from './markdownImport';
 import type { BlogPost, KnowledgeArticle, Program } from '../types/content';
 
 test('transliterateUkToSlug converts Ukrainian Cyrillic rules accurately', () => {
@@ -280,4 +287,123 @@ test('mergeImportedPrograms handles duplicate slugs for replace and duplicate mo
   assert.equal(copied.addedCount, 2);
   assert.equal(copied.merged[1].slug, 'base-split-2');
   assert.equal(copied.firstTargetIndex, 1);
+});
+
+test('parseBlogMarkdownImport parses full YAML frontmatter including sponsor and widget', () => {
+  const md = `\uFEFF---
+title: "Кофеїн перед тренуванням: оптимальне дозування"
+slug: "kofein-pered-trenuvannyam"
+date: "2026-12-20"
+category: "Добавки"
+tags:
+  - "кофеїн"
+  - "сила"
+readTime: "5 хв"
+excerpt: "Як кофеїн впливає на силову витривалість і коли його приймати."
+cover: "/images/blog/coffee.jpg"
+widget: "1rm"
+relatedSlugs:
+  - "kreatyn-chesnyi-rozbir"
+sponsor:
+  partnerName: "GymLab"
+  description: "Натуральний кофеїн"
+  promoCode: "ATLET10"
+  url: "https://example.com/gymlab"
+  label: "Партнерський матеріал"
+---
+
+## Механізм дії
+
+Кофеїн блокує аденозинові рецептори та знижує суб'єктивне відчуття втоми.`;
+
+  const res = parseBlogMarkdownImport(md, { today: '2027-01-01' });
+  assert.equal(res.ok, true);
+  if (res.ok) {
+    assert.equal(res.hasFrontmatter, true);
+    assert.equal(res.post.title, 'Кофеїн перед тренуванням: оптимальне дозування');
+    assert.equal(res.post.slug, 'kofein-pered-trenuvannyam');
+    assert.equal(res.post.date, '2026-12-20');
+    assert.equal(res.post.category, 'Добавки');
+    assert.deepEqual(res.post.tags, ['кофеїн', 'сила']);
+    assert.equal(res.post.readTime, '5 хв');
+    assert.equal(res.post.widget, '1rm');
+    assert.deepEqual(res.post.relatedSlugs, ['kreatyn-chesnyi-rozbir']);
+    assert.equal(res.post.sponsor?.partnerName, 'GymLab');
+    assert.equal(res.post.sponsor?.promoCode, 'ATLET10');
+    assert.match(res.post.body, /^## Механізм дії/);
+  }
+});
+
+test('parseBlogMarkdownImport extracts H1, strips it from body, generates excerpt, slug, date, readTime', () => {
+  const plainMd = `# Сон і відновлення м'язів у бодібілдингу
+
+Якісний **сон тривалістю 7–9 годин** напряму регулює синтез м'язового білка та рівень тестостерону.
+
+## Практичні поради
+
+Лягайте спати в один і той самий час.`;
+
+  const res = parseBlogMarkdownImport(plainMd, { today: '2027-01-01' });
+  assert.equal(res.ok, true);
+  if (res.ok) {
+    assert.equal(res.hasFrontmatter, false);
+    assert.equal(res.post.title, "Сон і відновлення м'язів у бодібілдингу");
+    assert.equal(res.post.slug, 'son-i-vidnovlennya-myaziv-u-bodibildynhu');
+    assert.equal(res.post.date, '2027-01-01');
+    assert.equal(res.post.readTime, '1 хв');
+    assert.equal(
+      res.post.excerpt,
+      "Якісний сон тривалістю 7–9 годин напряму регулює синтез м'язового білка та рівень тестостерону."
+    );
+    assert.doesNotMatch(res.post.body, /^# /);
+    assert.match(res.post.body, /^Якісний \*\*сон/);
+  }
+
+  const emptyRes = parseBlogMarkdownImport('   \n  ');
+  assert.equal(emptyRes.ok, false);
+});
+
+test('parseKnowledgeMarkdownImport handles frontmatter, plain text fallback, and unique slug suggestions', () => {
+  const kbWithFm = `---
+title: "Підтягування: біомеханіка найширших"
+type: "technique"
+tags: ["спина", "підтягування"]
+muscles:
+  - "Найширший м'яз спини"
+  - "Біцепс"
+mistakes:
+  - "Розгойдування корпусу"
+alternatives:
+  - "Тяга верхнього блоку"
+---
+
+Тяніть лікті вниз до таза, утримуючи грудну клітку розкритою.`;
+
+  const res = parseKnowledgeMarkdownImport(kbWithFm, { today: '2027-01-01' });
+  assert.equal(res.ok, true);
+  if (res.ok) {
+    assert.equal(res.hasFrontmatter, true);
+    assert.equal(res.article.type, 'technique');
+    assert.equal(res.article.slug, 'pidtyahuvannya-biomekhanika-nayshyrshykh');
+    assert.deepEqual(res.article.muscles, ["Найширший м'яз спини", 'Біцепс']);
+    assert.deepEqual(res.article.mistakes, ['Розгойдування корпусу']);
+    assert.deepEqual(res.article.alternatives, ['Тяга верхнього блоку']);
+    assert.equal(res.article.summary, 'Тяніть лікті вниз до таза, утримуючи грудну клітку розкритою.');
+  }
+
+  const plainKb = extractH1TitleAndBody('## Без H1\n\nПерший абзац опису техніки.');
+  assert.equal(plainKb.title, null);
+  assert.equal(extractFirstMeaningfulParagraph(plainKb.body), 'Перший абзац опису техніки.');
+
+  const fromFile = parseKnowledgeMarkdownImport('Опис техніки станової тяги для новачків.', {
+    fileName: 'станова-тяга.md',
+    today: '2027-01-01',
+  });
+  assert.equal(fromFile.ok, true);
+  if (fromFile.ok) {
+    assert.equal(fromFile.article.title, 'станова тяга');
+    assert.equal(fromFile.article.slug, 'stanova-tyaha');
+  }
+
+  assert.equal(suggestUniqueSlug('kreatyn', ['kreatyn', 'kreatyn-2']), 'kreatyn-3');
 });

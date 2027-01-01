@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Download,
+  FileUp,
   ImagePlus,
   Plus,
   RefreshCw,
@@ -25,6 +26,10 @@ import {
   type GithubSettings,
 } from '../../utils/githubApi';
 import { MarkdownToolbarEditor } from './MarkdownToolbarEditor';
+import {
+  MarkdownImportModal,
+  type MarkdownImportResultPayload,
+} from './MarkdownImportModal';
 
 interface KnowledgeAdminTabProps {
   githubSettings: GithubSettings;
@@ -98,6 +103,8 @@ export function KnowledgeAdminTab({ githubSettings }: KnowledgeAdminTabProps) {
   const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [splitSignal, setSplitSignal] = useState(0);
 
   const canPublish = isGithubConfigured(githubSettings);
 
@@ -134,6 +141,38 @@ export function KnowledgeAdminTab({ githubSettings }: KnowledgeAdminTabProps) {
       title,
       slug: slugTouched ? prev.slug : transliterateUkToSlug(title),
     }));
+  };
+
+  const handleConfirmMarkdownImport = (payload: MarkdownImportResultPayload) => {
+    if (payload.kind !== 'knowledge') return;
+    const { article, hasFrontmatter, mode, fileName } = payload;
+
+    setItems((prev) => {
+      const idx = prev.findIndex((k) => k.slug.toLowerCase() === article.slug.toLowerCase());
+      if (mode === 'replace' && idx !== -1) {
+        return prev.map((k, i) => (i === idx ? article : k));
+      }
+      return [article, ...prev];
+    });
+
+    setDraft(itemToDraft(article));
+    setSlugTouched(true);
+    setPendingCoverFile(null);
+    setSplitSignal((n) => n + 1);
+
+    const sourceNote = fileName ? ` із файлу «${fileName}»` : '';
+    const parseNote = hasFrontmatter
+      ? 'Усі поля YAML frontmatter розпізнано.'
+      : 'Заголовок, короткий опис, slug і дату заповнено автоматично.';
+    const actionNote =
+      mode === 'replace'
+        ? `Матеріал «${article.title}» оновлено${sourceNote} та відкрито в редакторі.`
+        : `Матеріал «${article.title}» імпортовано${sourceNote} та відкрито в редакторі.`;
+
+    setStatus({
+      type: 'success',
+      text: `${actionNote} ${parseNote} Перевірте тип матеріалу й теги, додайте ілюстрацію кнопкою «Файл» і натисніть «Опублікувати в GitHub».`,
+    });
   };
 
   const handleCoverFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -263,23 +302,33 @@ export function KnowledgeAdminTab({ githubSettings }: KnowledgeAdminTabProps) {
   return (
     <div className="grid gap-6 xl:grid-cols-12">
       <aside className="xl:col-span-3 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-sm font-bold text-[#F3F4F6]">
             База знань ({items.length})
           </h2>
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(emptyDraft());
-              setSlugTouched(false);
-              setPendingCoverFile(null);
-              setStatus(null);
-            }}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#FF5A1F] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#FF7038] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Новий</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#2A313D] bg-[#161A20] px-2.5 py-1.5 text-xs font-semibold text-[#F3F4F6] transition-colors hover:border-[#FF5A1F] hover:text-white cursor-pointer"
+            >
+              <FileUp className="h-3.5 w-3.5 text-[#FF5A1F]" />
+              <span>Імпорт .md</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(emptyDraft());
+                setSlugTouched(false);
+                setPendingCoverFile(null);
+                setStatus(null);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FF5A1F] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#FF7038] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Новий</span>
+            </button>
+          </div>
         </div>
 
         {canPublish && (
@@ -523,6 +572,7 @@ export function KnowledgeAdminTab({ githubSettings }: KnowledgeAdminTabProps) {
         <MarkdownToolbarEditor
           value={draft.body}
           onChange={(body) => setDraft((prev) => ({ ...prev, body }))}
+          resetToSplitSignal={splitSignal}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#242933] bg-[#161A20] p-4">
@@ -580,6 +630,14 @@ export function KnowledgeAdminTab({ githubSettings }: KnowledgeAdminTabProps) {
           </button>
         </div>
       </div>
+
+      <MarkdownImportModal
+        isOpen={importModalOpen}
+        kind="knowledge"
+        existingSlugs={items.map((k) => k.slug)}
+        onClose={() => setImportModalOpen(false)}
+        onConfirmImport={handleConfirmMarkdownImport}
+      />
     </div>
   );
 }

@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Download,
+  FileUp,
   ImagePlus,
   Plus,
   RefreshCw,
@@ -25,6 +26,10 @@ import {
   type GithubSettings,
 } from '../../utils/githubApi';
 import { MarkdownToolbarEditor } from './MarkdownToolbarEditor';
+import {
+  MarkdownImportModal,
+  type MarkdownImportResultPayload,
+} from './MarkdownImportModal';
 
 interface BlogAdminTabProps {
   githubSettings: GithubSettings;
@@ -107,6 +112,8 @@ export function BlogAdminTab({ githubSettings }: BlogAdminTabProps) {
   const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [splitSignal, setSplitSignal] = useState(0);
 
   const canPublish = isGithubConfigured(githubSettings);
 
@@ -160,6 +167,38 @@ export function BlogAdminTab({ githubSettings }: BlogAdminTabProps) {
       body,
       readTime: estimateReadTime(body),
     }));
+  };
+
+  const handleConfirmMarkdownImport = (payload: MarkdownImportResultPayload) => {
+    if (payload.kind !== 'blog') return;
+    const { post, hasFrontmatter, mode, fileName } = payload;
+
+    setItems((prev) => {
+      const idx = prev.findIndex((p) => p.slug.toLowerCase() === post.slug.toLowerCase());
+      if (mode === 'replace' && idx !== -1) {
+        return prev.map((p, i) => (i === idx ? post : p));
+      }
+      return [post, ...prev];
+    });
+
+    setDraft(postToDraft(post));
+    setSlugTouched(true);
+    setPendingCoverFile(null);
+    setSplitSignal((n) => n + 1);
+
+    const sourceNote = fileName ? ` із файлу «${fileName}»` : '';
+    const parseNote = hasFrontmatter
+      ? 'Усі поля YAML frontmatter розпізнано.'
+      : 'Заголовок, анотацію, slug, дату та час читання заповнено автоматично.';
+    const actionNote =
+      mode === 'replace'
+        ? `Статтю «${post.title}» оновлено${sourceNote} та відкрито в редакторі.`
+        : `Статтю «${post.title}» імпортовано${sourceNote} та відкрито в редакторі.`;
+
+    setStatus({
+      type: 'success',
+      text: `${actionNote} ${parseNote} Перевірте категорію й теги, додайте обкладинку кнопкою «Файл» і натисніть «Опублікувати в GitHub».`,
+    });
   };
 
   const handleCoverFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -310,23 +349,33 @@ export function BlogAdminTab({ githubSettings }: BlogAdminTabProps) {
     <div className="grid gap-6 xl:grid-cols-12">
       {/* Sidebar List */}
       <aside className="xl:col-span-3 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-sm font-bold text-[#F3F4F6]">
             Статті ({items.length})
           </h2>
-          <button
-            type="button"
-            onClick={() => {
-              setDraft(emptyDraft());
-              setSlugTouched(false);
-              setPendingCoverFile(null);
-              setStatus(null);
-            }}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#FF5A1F] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#FF7038] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Нова</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#2A313D] bg-[#161A20] px-2.5 py-1.5 text-xs font-semibold text-[#F3F4F6] transition-colors hover:border-[#FF5A1F] hover:text-white cursor-pointer"
+            >
+              <FileUp className="h-3.5 w-3.5 text-[#FF5A1F]" />
+              <span>Імпорт .md</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDraft(emptyDraft());
+                setSlugTouched(false);
+                setPendingCoverFile(null);
+                setStatus(null);
+              }}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FF5A1F] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#FF7038] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Нова</span>
+            </button>
+          </div>
         </div>
 
         {canPublish && (
@@ -617,7 +666,11 @@ export function BlogAdminTab({ githubSettings }: BlogAdminTabProps) {
         </div>
 
         {/* Markdown Split Editor */}
-        <MarkdownToolbarEditor value={draft.body} onChange={handleBodyChange} />
+        <MarkdownToolbarEditor
+          value={draft.body}
+          onChange={handleBodyChange}
+          resetToSplitSignal={splitSignal}
+        />
 
         {/* Actions */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#242933] bg-[#161A20] p-4">
@@ -660,6 +713,14 @@ export function BlogAdminTab({ githubSettings }: BlogAdminTabProps) {
           </button>
         </div>
       </div>
+
+      <MarkdownImportModal
+        isOpen={importModalOpen}
+        kind="blog"
+        existingSlugs={items.map((p) => p.slug)}
+        onClose={() => setImportModalOpen(false)}
+        onConfirmImport={handleConfirmMarkdownImport}
+      />
     </div>
   );
 }
