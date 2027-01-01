@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#13171E"/>
+  <!-- Subtle Blueprint Grid -->
+  <g stroke="#202631" stroke-width="1">
+    <line x1="0" y1="100" x2="800" y2="100"/>
+    <line x1="0" y1="200" x2="800" y2="200"/>
+    <line x1="0" y1="300" x2="800" y2="300"/>
+    <line x1="0" y1="400" x2="800" y2="400"/>
+    <line x1="160" y1="0" x2="160" y2="500"/>
+    <line x1="320" y1="0" x2="320" y2="500"/>
+    <line x1="480" y1="0" x2="480" y2="500"/>
+    <line x1="640" y1="0" x2="640" y2="500"/>
+  </g>
+  <!-- Title -->
+  <text x="64" y="76" fill="#9CA3AF" font-family="Montserrat, sans-serif" font-size="14" font-weight="700" letter-spacing="1.5">ШКАЛА БЛИЗЬКОСТІ ДО ВІДМОВИ (RIR)</text>
+  <!-- Spectrum Bars -->
+  <rect x="64" y="130" width="120" height="220" rx="10" fill="#1B212B" stroke="#2B3342"/>
+  <rect x="202" y="130" width="120" height="220" rx="10" fill="#1E2532" stroke="#333E50"/>
+  <rect x="340" y="112" width="120" height="238" rx="10" fill="#2A1C19" stroke="#FF5A1F" stroke-width="2"/>
+  <rect x="478" y="112" width="120" height="238" rx="10" fill="#361E16" stroke="#FF5A1F" stroke-width="2"/>
+  <rect x="616" y="130" width="120" height="220" rx="10" fill="#26181A" stroke="#EF4444" stroke-width="1.5"/>
+  <!-- Fill levels -->
+  <rect x="82" y="268" width="84" height="62" rx="6" fill="#374151"/>
+  <rect x="220" y="232" width="84" height="98" rx="6" fill="#4B5563"/>
+  <rect x="358" y="182" width="84" height="148" rx="6" fill="#FF5A1F" fill-opacity="0.72"/>
+  <rect x="496" y="156" width="84" height="174" rx="6" fill="#FF5A1F"/>
+  <rect x="634" y="148" width="84" height="182" rx="6" fill="#EF4444"/>
+  <!-- Labels -->
+  <text x="124" y="168" fill="#9CA3AF" font-family="Montserrat, sans-serif" font-size="22" font-weight="800" text-anchor="middle">RIR 4+</text>
+  <text x="262" y="168" fill="#D1D5DB" font-family="Montserrat, sans-serif" font-size="22" font-weight="800" text-anchor="middle">RIR 3</text>
+  <text x="400" y="152" fill="#F3F4F6" font-family="Montserrat, sans-serif" font-size="24" font-weight="800" text-anchor="middle">RIR 2</text>
+  <text x="538" y="145" fill="#FFFFFF" font-family="Montserrat, sans-serif" font-size="24" font-weight="800" text-anchor="middle">RIR 1</text>
+  <text x="676" y="168" fill="#FCA5A5" font-family="Montserrat, sans-serif" font-size="22" font-weight="800" text-anchor="middle">RIR 0</text>
+  <!-- Captions -->
+  <text x="124" y="384" fill="#9CA3AF" font-family="Inter, sans-serif" font-size="13" text-anchor="middle">Розминка</text>
+  <text x="262" y="384" fill="#9CA3AF" font-family="Inter, sans-serif" font-size="13" text-anchor="middle">Базовий тонус</text>
+  <text x="469" y="388" fill="#FF7038" font-family="Montserrat, sans-serif" font-size="15" font-weight="700" text-anchor="middle">ОПТИМУМ ГІПЕРТРОФІЇ</text>
+  <text x="676" y="384" fill="#F87171" font-family="Inter, sans-serif" font-size="13" text-anchor="middle">Відмова</text>
+  <!-- Bracket under RIR 1-2 -->
+  <path d="M346 364 L346 372 L592 372 L592 364" stroke="#FF5A1F" stroke-width="2" fill="none"/>
+  <text x="64" y="446" fill="#6B7280" font-family="Inter, sans-serif" font-size="13">Механічний натяг максимальний за 1–2 повторення до відмови без надмірного перевантаження ЦНС.</text>
+</svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#12151B"/>
+  <defs>
+    <linearGradient id="areaOrange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF5A1F" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#FF5A1F" stop-opacity="0.02"/>
+    </linearGradient>
+    <linearGradient id="areaSlate" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60A5FA" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0.01"/>
+    </linearGradient>
+  </defs>
+  <!-- Grid -->
+  <g stroke="#242933" stroke-width="1">
+    <line x1="80" y1="90" x2="740" y2="90"/>
+    <line x1="80" y1="165" x2="740" y2="165"/>
+    <line x1="80" y1="240" x2="740" y2="240"/>
+    <line x1="80" y1="315" x2="740" y2="315"/>
+    <line x1="80" y1="390" x2="740" y2="390"/>
+    <line x1="210" y1="75" x2="210" y2="400" stroke-dasharray="4 6"/>
+    <line x1="390" y1="75" x2="390" y2="400" stroke-dasharray="4 6"/>
+    <line x1="570" y1="75" x2="570" y2="400" stroke-dasharray="4 6"/>
+  </g>
+  <!-- Phase Headers -->
+  <text x="145" y="65" fill="#9CA3AF" font-family="Montserrat, sans-serif" font-size="13" font-weight="700" text-anchor="middle">АКУМУЛЯЦІЯ</text>
+  <text x="300" y="65" fill="#9CA3AF" font-family="Montserrat, sans-serif" font-size="13" font-weight="700" text-anchor="middle">ІНТЕНСИФІКАЦІЯ</text>
+  <text x="480" y="65" fill="#9CA3AF" font-family="Montserrat, sans-serif" font-size="13" font-weight="700" text-anchor="middle">ПІК СИЛИ</text>
+  <text x="655" y="65" fill="#FF5A1F" font-family="Montserrat, sans-serif" font-size="13" font-weight="700" text-anchor="middle">РОЗВАНТАЖЕННЯ</text>
+  <!-- Volume Curve -->
+  <path d="M80 265 C150 220, 185 150, 240 140 C310 130, 355 215, 420 250 C485 285, 530 295, 585 335 C635 360, 690 355, 740 320 L740 390 L80 390 Z" fill="url(#areaSlate)"/>
+  <path d="M80 265 C150 220, 185 150, 240 140 C310 130, 355 215, 420 250 C485 285, 530 295, 585 335 C635 360, 690 355, 740 320" stroke="#60A5FA" stroke-width="3" stroke-linecap="round"/>
+  <!-- Intensity Curve -->
+  <path d="M80 330 C160 315, 220 275, 290 235 C370 190, 440 135, 520 112 C565 100, 600 185, 645 275 C680 310, 710 280, 740 250 L740 390 L80 390 Z" fill="url(#areaOrange)"/>
+  <path d="M80 330 C160 315, 220 275, 290 235 C370 190, 440 135, 520 112 C565 100, 600 185, 645 275 C680 310, 710 280, 740 250" stroke="#FF5A1F" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Data Points -->
+  <circle cx="240" cy="140" r="6" fill="#12151B" stroke="#60A5FA" stroke-width="3"/>
+  <circle cx="520" cy="112" r="7" fill="#FF5A1F" stroke="#F3F4F6" stroke-width="2.5"/>
+  <circle cx="645" cy="275" r="6" fill="#12151B" stroke="#FF5A1F" stroke-width="3"/>
+  <!-- Legend -->
+  <rect x="88" y="424" width="16" height="4" rx="2" fill="#FF5A1F"/>
+  <text x="114" y="431" fill="#F3F4F6" font-family="Inter, sans-serif" font-size="14" font-weight="600">Інтенсивність (% 1RM)</text>
+  <rect x="330" y="424" width="16" height="4" rx="2" fill="#60A5FA"/>
+  <text x="356" y="431" fill="#D1D5DB" font-family="Inter, sans-serif" font-size="14" font-weight="500">Тренувальний об'єм (підходи/тиждень)</text>
+  <text x="740" y="431" fill="#6B7280" font-family="Inter, sans-serif" font-size="12" text-anchor="end">МЕЗОЦИКЛ 12 ТИЖНІВ</text>
+</svg>

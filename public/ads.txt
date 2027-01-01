@@ -1,0 +1,7 @@
+# Файл ads.txt для верифікації Google AdSense.
+# ВАЖЛИВО: файл ads.txt коректно зчитується Google лише тоді, коли сайт розміщено
+# у корені власного домену (наприклад, https://atlet.ua/ads.txt), а НЕ у підпапці
+# GitHub Pages (https://username.github.io/repo/ads.txt).
+#
+# Після схвалення сайту в AdSense розкоментуйте рядок нижче та вставте свій ID видавця:
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#13171E"/>
+  <!-- Divider -->
+  <line x1="400" y1="60" x2="400" y2="440" stroke="#242933" stroke-width="2" stroke-dasharray="6 6"/>
+  <!-- Left Side: Optimal Mechanics -->
+  <text x="200" y="68" fill="#34D399" font-family="Montserrat, sans-serif" font-size="15" font-weight="800" text-anchor="middle">КОРЕКТНА БІОМЕХАНІКА</text>
+  <!-- Midfoot vertical line -->
+  <line x1="205" y1="110" x2="205" y2="404" stroke="#34D399" stroke-width="2.5" stroke-dasharray="6 5"/>
+  <!-- Floor -->
+  <line x1="76" y1="404" x2="334" y2="404" stroke="#374151" stroke-width="2"/>
+  <!-- Athlete Good Squat -->
+  <circle cx="232" cy="176" r="18" fill="#262D3A" stroke="#D1D5DB" stroke-width="2.5"/>
+  <line x1="210" y1="206" x2="152" y2="296" stroke="#D1D5DB" stroke-width="14" stroke-linecap="round"/>
+  <line x1="152" y1="296" x2="236" y2="306" stroke="#D1D5DB" stroke-width="13" stroke-linecap="round"/>
+  <line x1="236" y1="306" x2="205" y2="398" stroke="#D1D5DB" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="205" cy="200" r="24" fill="#161A20" stroke="#34D399" stroke-width="3.5"/>
+  <circle cx="205" cy="200" r="7" fill="#34D399"/>
+  <text x="200" y="440" fill="#9CA3AF" font-family="Inter, sans-serif" font-size="13" text-anchor="middle">Гриф строго над серединою стопи</text>
+  <!-- Right Side: Common Mistake -->
+  <text x="600" y="68" fill="#FF5A1F" font-family="Montserrat, sans-serif" font-size="15" font-weight="800" text-anchor="middle">ТИПОВА ПОМИЛКА</text>
+  <line x1="595" y1="110" x2="595" y2="404" stroke="#4B5563" stroke-width="2" stroke-dasharray="6 5"/>
+  <line x1="466" y1="404" x2="724" y2="404" stroke="#374151" stroke-width="2"/>
+  <!-- Athlete Collapsed Forward / Butt Wink -->
+  <circle cx="672" cy="212" r="18" fill="#262D3A" stroke="#9CA3AF" stroke-width="2.5"/>
+  <path d="M648 228 Q585 240 538 308" stroke="#FF5A1F" stroke-width="14" stroke-linecap="round" fill="none"/>
+  <line x1="538" y1="308" x2="628" y2="314" stroke="#9CA3AF" stroke-width="13" stroke-linecap="round"/>
+  <line x1="628" y1="314" x2="595" y2="398" stroke="#9CA3AF" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="645" cy="222" r="24" fill="#161A20" stroke="#FF5A1F" stroke-width="3.5"/>
+  <circle cx="645" cy="222" r="7" fill="#FF5A1F"/>
+  <!-- Error vector arrow -->
+  <line x1="595" y1="222" x2="620" y2="222" stroke="#FF5A1F" stroke-width="3"/>
+  <text x="600" y="440" fill="#FCA5A5" font-family="Inter, sans-serif" font-size="13" text-anchor="middle">Завал корпуса вперед та округлення попереку</text>
+</svg>
