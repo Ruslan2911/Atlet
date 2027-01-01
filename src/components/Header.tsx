@@ -2,15 +2,38 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowUpRight, Menu, Search, X } from 'lucide-react';
 import { blogPosts, knowledgeArticles, programs } from '../data/contentLoader';
+import { resolveAssetUrl } from '../utils/assets';
 import { searchContent } from '../utils/search';
 
-export function BrandMark() {
+const LOGO_SRC = '/assets/aistudio/_______________906d3b6f.png';
+const WORDMARK_SRC = '/assets/aistudio/_________________d0470d42.jpeg';
+
+export function BrandMark({ className = 'h-9 w-9 sm:h-10 sm:w-10' }: { className?: string }) {
   return (
-    <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#FF5A1F] text-white shrink-0">
-      <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 3L4 20h4.2l1.6-3.6h4.4L15.8 20H20L12 3z" />
-        <path d="M9.8 13.2h4.4" />
-      </svg>
+    <img
+      src={resolveAssetUrl(LOGO_SRC)}
+      alt=""
+      aria-hidden="true"
+      className={`${className} object-contain shrink-0 select-none`}
+      decoding="async"
+    />
+  );
+}
+
+export function BrandWordmark({
+  className = 'h-7 w-[124px] sm:h-8 sm:w-[138px]',
+}: {
+  className?: string;
+}) {
+  return (
+    <span className={`inline-flex items-center overflow-hidden shrink-0 mix-blend-lighten ${className}`}>
+      <img
+        src={resolveAssetUrl(WORDMARK_SRC)}
+        alt=""
+        aria-hidden="true"
+        className="h-full w-full object-cover object-center scale-[1.08] contrast-[1.25] select-none"
+        decoding="async"
+      />
     </span>
   );
 }
@@ -69,13 +92,12 @@ export function Header() {
         {/* Zone 1: Brand */}
         <Link
           to="/"
-          className="inline-flex items-center gap-2.5 whitespace-nowrap shrink-0 group"
+          className="inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 group"
           aria-label="АТЛЕТ — На головну"
         >
           <BrandMark />
-          <span className="font-display text-lg font-extrabold tracking-tight text-[#F3F4F6] group-hover:text-white transition-colors">
-            АТЛЕТ
-          </span>
+          <BrandWordmark />
+          <span className="sr-only">АТЛЕТ</span>
         </Link>
 
         {/* Zone 2: Primary Nav */}

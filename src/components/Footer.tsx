@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { BrandMark } from './Header';
+import { BrandMark, BrandWordmark } from './Header';
 import { AdSlot } from './AdSlot';
 
 export function Footer() {
@@ -14,11 +14,10 @@ export function Footer() {
 
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5 space-y-3">
-            <Link to="/" className="inline-flex items-center gap-2.5">
+            <Link to="/" className="inline-flex items-center gap-1.5" aria-label="АТЛЕТ — На головну">
               <BrandMark />
-              <span className="font-display text-lg font-extrabold tracking-tight text-[#F3F4F6]">
-                АТЛЕТ
-              </span>
+              <BrandWordmark />
+              <span className="sr-only">АТЛЕТ</span>
             </Link>
             <p className="text-sm font-medium text-[#D1D5DB]">
               Створи свою найкращу форму
