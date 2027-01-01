@@ -15,12 +15,6 @@ widget: "none"
 relatedSlugs:
   - "skilky-bilka-potribno-dlya-rostu-myaziv"
   - "periodyzatsiya-navantazhen-u-bodibildynhu"
-sponsor:
-  partnerName: "ProLab Nutrition UA"
-  description: "Мікронізований креатин моногідрат Creapure® із лабораторним сертифікатом чистоти кожної партії та без зайвих підсолоджувачів."
-  promoCode: "ATLET15"
-  url: "https://example.com/prolab-creatine"
-  label: "Партнерський матеріал"
 ---
 
 Креатин моногідрат — найбільш досліджена спортивна добавка у світі силових видів спорту. За останні три десятиліття проведено сотні рандомізованих досліджень, які підтверджують його здатність підвищувати силові показники, робочий об’єм і темпи набору сухої м’язової маси.
