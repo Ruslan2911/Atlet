@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   Download,
+  FileUp,
   ImagePlus,
   Plus,
   RefreshCw,
@@ -12,6 +13,7 @@ import {
 import { programs as initialPrograms } from '../../data/contentLoader';
 import type { EquipmentType, Program, ProgramCategory, ProgramLevel } from '../../types/content';
 import { transliterateUkToSlug } from '../../utils/transliterate';
+import { mergeImportedPrograms } from '../../utils/programImport';
 import {
   downloadTextFile,
   githubGetFile,
@@ -21,6 +23,7 @@ import {
   readFileAsDataUrl,
   type GithubSettings,
 } from '../../utils/githubApi';
+import { ProgramImportModal } from './ProgramImportModal';
 
 interface ProgramsAdminTabProps {
   githubSettings: GithubSettings;
@@ -64,6 +67,7 @@ export function ProgramsAdminTab({ githubSettings }: ProgramsAdminTabProps) {
   const [status, setStatus] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
 
   const canPublish = isGithubConfigured(githubSettings);
   const current = programsList[selectedIdx] || createEmptyProgram();
@@ -90,6 +94,45 @@ export function ProgramsAdminTab({ githubSettings }: ProgramsAdminTabProps) {
     const next = [...programsList, createEmptyProgram()];
     setProgramsList(next);
     selectProgram(next.length - 1, next);
+  };
+
+  const handleConfirmImport = ({
+    programs: incoming,
+    warnings,
+    mode,
+  }: {
+    programs: Program[];
+    warnings: string[];
+    mode: 'replace' | 'duplicate';
+  }) => {
+    const result = mergeImportedPrograms(programsList, incoming, mode);
+    setProgramsList(result.merged);
+
+    const targetIdx = result.firstTargetIndex;
+    const opened = result.merged[targetIdx];
+    setSelectedIdx(targetIdx);
+    setSplitJsonText(JSON.stringify(opened?.weeklySplit || [], null, 2));
+    setPendingCoverFile(null);
+
+    const total = result.addedCount + result.updatedCount;
+    let message: string;
+    if (total === 1 && opened) {
+      message =
+        result.updatedCount === 1
+          ? `Програму «${opened.title}» оновлено й відкрито в редакторі. Додайте або перевірте обкладинку кнопкою «Файл» і натисніть «Опублікувати programs.json у GitHub».`
+          : `Програму «${opened.title}» імпортовано й відкрито в редакторі. Тепер ви можете прикріпити обкладинку кнопкою «Файл» і натиснути «Опублікувати programs.json у GitHub».`;
+    } else {
+      const parts: string[] = [];
+      if (result.addedCount > 0) parts.push(`додано: ${result.addedCount}`);
+      if (result.updatedCount > 0) parts.push(`оновлено: ${result.updatedCount}`);
+      message = `Імпорт завершено (${parts.join(', ')}). Програму «${opened?.title || ''}» відкрито в редакторі — додайте обкладинку та опублікуйте зміни.`;
+    }
+
+    if (warnings.length > 0) {
+      message += ` Автонормалізація: ${warnings.join(' ')}`;
+    }
+
+    setStatus({ type: 'success', text: message });
   };
 
   const handleRemoveProgram = (index: number) => {
@@ -201,18 +244,28 @@ export function ProgramsAdminTab({ githubSettings }: ProgramsAdminTabProps) {
   return (
     <div className="grid gap-6 xl:grid-cols-12">
       <aside className="xl:col-span-3 space-y-3">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-sm font-bold text-[#F3F4F6]">
             Програми ({programsList.length})
           </h2>
-          <button
-            type="button"
-            onClick={handleAddProgram}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#FF5A1F] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#FF7038] cursor-pointer"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>Додати</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setImportModalOpen(true)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#2A313D] bg-[#161A20] px-2.5 py-1.5 text-xs font-semibold text-[#F3F4F6] transition-colors hover:border-[#FF5A1F] hover:text-white cursor-pointer"
+            >
+              <FileUp className="h-3.5 w-3.5 text-[#FF5A1F]" />
+              <span>Імпорт JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleAddProgram}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FF5A1F] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#FF7038] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Додати</span>
+            </button>
+          </div>
         </div>
 
         {canPublish && (
@@ -231,7 +284,7 @@ export function ProgramsAdminTab({ githubSettings }: ProgramsAdminTabProps) {
           {programsList.map((prog, idx) => (
             <li key={`${prog.slug}-${idx}`}>
               <div
-                className={`flex items-start justify-between gap-2 rounded-xl border p-3 transition-colors ${
+                className={`flex items-start justify-between gap-2 overflow-hidden rounded-xl border p-3 transition-colors ${
                   idx === selectedIdx
                     ? 'border-[#FF5A1F] bg-[#FF5A1F]/10'
                     : 'border-[#242933] bg-[#161A20] hover:border-[#343C4A]'
@@ -240,10 +293,10 @@ export function ProgramsAdminTab({ githubSettings }: ProgramsAdminTabProps) {
                 <button
                   type="button"
                   onClick={() => selectProgram(idx)}
-                  className="flex-1 text-left cursor-pointer"
+                  className="flex-1 min-w-0 text-left cursor-pointer"
                 >
                   <div className="text-[11px] font-semibold text-[#FF7038]">{prog.category}</div>
-                  <div className="mt-0.5 text-xs font-semibold text-[#F3F4F6]">
+                  <div className="mt-0.5 text-xs font-semibold text-[#F3F4F6] line-clamp-2">
                     {prog.title || 'Нова програма'}
                   </div>
                   <div className="mt-1 text-[11px] text-[#6B7280] tabular-nums">
@@ -254,7 +307,7 @@ export function ProgramsAdminTab({ githubSettings }: ProgramsAdminTabProps) {
                   type="button"
                   onClick={() => handleRemoveProgram(idx)}
                   aria-label={`Видалити програму ${prog.title || idx + 1}`}
-                  className="rounded-md p-1.5 text-[#9CA3AF] hover:bg-red-500/15 hover:text-red-400 cursor-pointer"
+                  className="shrink-0 rounded-md p-1.5 text-[#9CA3AF] hover:bg-red-500/15 hover:text-red-400 cursor-pointer"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -541,6 +594,13 @@ export function ProgramsAdminTab({ githubSettings }: ProgramsAdminTabProps) {
           </button>
         </div>
       </div>
+
+      <ProgramImportModal
+        isOpen={importModalOpen}
+        existingPrograms={programsList}
+        onClose={() => setImportModalOpen(false)}
+        onConfirmImport={handleConfirmImport}
+      />
     </div>
   );
 }

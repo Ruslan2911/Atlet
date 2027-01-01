@@ -6,6 +6,12 @@ import { encodeUtf8ToBase64, decodeBase64ToUtf8, extractBase64FromDataUrl } from
 import { resolveAssetUrl, DARK_PLACEHOLDER_SVG } from './assets';
 import { calculateKBJU, calculate1RM, recommendSplit } from './calculators';
 import { searchContent } from './search';
+import {
+  findDuplicateSlugs,
+  mergeImportedPrograms,
+  parseAndNormalizeProgramsJson,
+  parseNumericField,
+} from './programImport';
 import type { BlogPost, KnowledgeArticle, Program } from '../types/content';
 
 test('transliterateUkToSlug converts Ukrainian Cyrillic rules accurately', () => {
@@ -163,4 +169,115 @@ test('searchContent ranks matches across programs, blog, and knowledge', () => {
   const hits = searchContent('креатин', [], mockPosts, mockKnowledge);
   assert.equal(hits.length, 1);
   assert.equal(hits[0].url, '/blog/kreatyn');
+});
+
+test('parseNumericField normalizes range strings like "8-16" and clamps safely', () => {
+  assert.deepEqual(parseNumericField('8-16', 8, 1, 52), { value: 8, wasNormalized: true });
+  assert.deepEqual(parseNumericField('12 тижнів', 8, 1, 52), { value: 12, wasNormalized: true });
+  assert.deepEqual(parseNumericField('4', 4, 1, 7), { value: 4, wasNormalized: false });
+  assert.deepEqual(parseNumericField(10, 4, 1, 7), { value: 7, wasNormalized: true });
+  assert.deepEqual(parseNumericField('invalid', 6, 1, 52), { value: 6, wasNormalized: true });
+});
+
+test('parseAndNormalizeProgramsJson supports single object with aliases and range strings', () => {
+  const raw = JSON.stringify({
+    title: 'Спліт PPL для гіпертрофії',
+    category: 'гіпертрофія',
+    weeks: '8-16',
+    daysPerWeek: '5-6',
+    level: 'просунутий',
+    equipment: 'Зал',
+    summary: 'Інтенсивний 5-денний цикл',
+    progressionLogic: 'Додавати 2.5 кг\nКонтролювати RIR 1-2',
+    weeklySplit: [
+      {
+        day: 'День 1 — Push',
+        focus: 'Грудні та плечі',
+        exercises: [{ name: 'Жим лежачи', sets: 4, reps: '6-8', rir: 2, rest: '3 хв' }],
+      },
+    ],
+  });
+
+  const res = parseAndNormalizeProgramsJson(raw);
+  assert.equal(res.ok, true);
+  if (res.ok) {
+    assert.equal(res.programs.length, 1);
+    const prog = res.programs[0];
+    assert.equal(prog.slug, 'split-ppl-dlya-hipertrofiyi');
+    assert.equal(prog.durationWeeks, 8);
+    assert.equal(prog.daysPerWeek, 5);
+    assert.equal(prog.category, 'Гіпертрофія');
+    assert.equal(prog.level, 'Просунутий');
+    assert.deepEqual(prog.progressionLogic, ['Додавати 2.5 кг', 'Контролювати RIR 1-2']);
+    assert.equal(prog.weeklySplit[0].exercises[0].sets, '4');
+    assert.equal(prog.weeklySplit[0].exercises[0].rir, '2');
+    assert.ok(res.warnings.length >= 2);
+  }
+});
+
+test('parseAndNormalizeProgramsJson supports arrays and returns Ukrainian syntax errors', () => {
+  const arrRes = parseAndNormalizeProgramsJson(
+    JSON.stringify([
+      { title: 'Домашній старт', category: 'Для дому', durationWeeks: 6, daysPerWeek: 3 },
+      { title: 'Силовий базовий', category: 'Силовий цикл', durationWeeks: 12, daysPerWeek: 4 },
+    ])
+  );
+  assert.equal(arrRes.ok, true);
+  if (arrRes.ok) {
+    assert.equal(arrRes.programs.length, 2);
+    assert.equal(arrRes.programs[0].equipment, 'Дім');
+    assert.equal(arrRes.programs[1].equipment, 'Зал');
+  }
+
+  const badSyntax = parseAndNormalizeProgramsJson('{\n  "title": "Тест",\n}');
+  assert.equal(badSyntax.ok, false);
+  if (!badSyntax.ok) {
+    assert.match(badSyntax.error, /Помилка синтаксису JSON/);
+  }
+
+  const missingTitle = parseAndNormalizeProgramsJson(JSON.stringify({ category: 'Зал' }));
+  assert.equal(missingTitle.ok, false);
+  if (!missingTitle.ok) {
+    assert.match(missingTitle.error, /відсутня обов’язкова назва/);
+  }
+});
+
+test('mergeImportedPrograms handles duplicate slugs for replace and duplicate modes', () => {
+  const existing: Program[] = [
+    {
+      slug: 'base-split',
+      title: 'Стара назва',
+      category: 'Гіпертрофія',
+      durationWeeks: 8,
+      daysPerWeek: 4,
+      level: 'Середній',
+      goal: 'Маса',
+      equipment: 'Зал',
+      cover: '',
+      summary: '',
+      description: '',
+      progressionLogic: [],
+      weeklySplit: [],
+    },
+  ];
+  const incoming: Program[] = [
+    { ...existing[0], title: 'Оновлена назва' },
+    { ...existing[0], slug: 'new-split', title: 'Новий спліт' },
+  ];
+
+  assert.deepEqual(findDuplicateSlugs(existing, incoming), ['base-split']);
+
+  const replaced = mergeImportedPrograms(existing, incoming, 'replace');
+  assert.equal(replaced.merged.length, 2);
+  assert.equal(replaced.updatedCount, 1);
+  assert.equal(replaced.addedCount, 1);
+  assert.equal(replaced.merged[0].title, 'Оновлена назва');
+  assert.equal(replaced.firstTargetIndex, 0);
+
+  const copied = mergeImportedPrograms(existing, incoming, 'duplicate');
+  assert.equal(copied.merged.length, 3);
+  assert.equal(copied.updatedCount, 0);
+  assert.equal(copied.addedCount, 2);
+  assert.equal(copied.merged[1].slug, 'base-split-2');
+  assert.equal(copied.firstTargetIndex, 1);
 });
